@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+{% block body %}
+<div class="auth">
+  <div class="brand"><div class="dot">SA</div><h1>ScanAttend</h1>
+    <div class="muted">Photograph the attendance sheet. We'll do the typing.</div></div>
+  <form class="card" method="post">
+    <label>Email</label><input type="email" name="email" required autofocus autocomplete="username">
+    <label>Password</label><input type="password" name="password" required autocomplete="current-password">
+    <div style="margin-top:1rem"><button class="btn primary big" style="width:100%">Log in</button></div>
+    <p class="muted small" style="text-align:center;margin:.9rem 0 0">New faculty? <a href="{{ url_for('register') }}">Create an account</a></p>
+  </form>
+</div>
+{% endblock %}

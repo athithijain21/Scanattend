@@ -1,0 +1,6 @@
+venv/
+instance/*
+!instance/.keep
+__pycache__/
+*.pyc
+samples/

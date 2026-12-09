@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contineo (demo server)</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<style>.top{background:#5b2a86}</style></head>
+<body>
+<header class="top"><div class="in"><span class="logo"><span class="dot" style="color:#5b2a86">C</span> Contineo · demo server</span>
+  <nav><a href="{{ url_for('index') }}">Back to ScanAttend</a></nav></div></header>
+<main>
+  <div class="notice">This is a stand-in for the real Contineo portal so the upload flow can be demonstrated.
+    It shows exactly what ScanAttend sends. Set <span class="mono">CONTINEO_MODE=api</span> to send to the real portal.</div>
+  {% for u in store %}
+  <div class="card">
+    <div class="head" style="margin-bottom:.5rem">
+      <div><h2 style="margin:0">{{ u.course.code }} {{ u.course.name }} · {{ u.course.section }}</h2>
+        <div class="muted small">{{ u.date }} · Hour {{ u.period }} · by {{ u.faculty.name }} · received {{ u.received_at }}</div></div>
+      <span class="pill ok mono">{{ u.reference }}</span></div>
+    <p class="small">{{ u.summary.present }} present · {{ u.summary.absent }} absent · {{ u.summary.total }} total</p>
+    <details><summary class="small">Records</summary>
+      <table>{% for a in u.attendance %}<tr><td class="mono">{{ a.usn }}</td><td>{{ a.name }}</td>
+        <td><span class="pill {{ 'ok' if a.status=='P' else 'bad' }}">{{ a.status }}</span></td></tr>{% endfor %}</table>
+    </details>
+  </div>
+  {% else %}<div class="card empty">No uploads received yet.</div>{% endfor %}
+</main></body></html>

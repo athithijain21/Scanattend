@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Verify · {{ k.name }}{% endblock %}
+{% block body %}
+<div class="head">
+  <div><a class="small" href="{{ url_for('class_view', class_id=k.id) }}">← {{ k.name }}</a>
+    <h1>Verify attendance</h1>
+    <div class="muted">{{ k.course_code }} {{ k.course_name }} · {{ s.date }} · Hour {{ s.period }}</div></div>
+  {% if not scan.get('manual') %}<a class="btn" href="{{ url_for('scan', class_id=k.id) }}">↻ Rescan</a>{% endif %}
+</div>
+
+{% for w in scan.get('warnings', []) %}<div class="notice">{{ w }}</div>{% endfor %}
+
+<div class="summary-bar"><div class="card">
+  <div class="counts">✅ Present <b id="cP">0</b></div>
+  <div class="counts">❌ Absent <b id="cAB">0</b></div>
+  <div class="counts">⚠️ To check <b id="cQ">0</b></div>
+  <div class="filters" style="margin-left:auto">
+    <button data-f="all" class="on">All</button>
+    <button data-f="flag">Needs check</button>
+    <button data-f="AB">Absent</button>
+  </div>
+</div></div>
+
+<div class="card" style="padding:0;overflow:hidden" id="list"></div>
+
+{% if scan.get('previews') %}
+<details class="card"><summary><b>Straightened sheet{{ 's' if scan.previews|length > 1 }}</b>
+  <span class="muted small">— what the system read</span></summary>
+  {% for p in scan.previews %}<img src="{{ p }}" style="width:100%;margin-top:.6rem;border-radius:8px;border:1px solid var(--line)">{% endfor %}
+</details>
+{% endif %}
+
+<div class="bottom-bar"><div class="in">
+  <div class="small muted" id="hint">Tap P or AB on every highlighted row.</div>
+  <button class="btn go big" id="save">Save attendance</button>
+</div></div>
+<div class="lightbox" id="lb"><img id="lbimg" alt=""></div>
+{% endblock %}
+{% block scripts %}
+<script>
+  window.SCAN = {{ scan|tojson }};
+  window.ROSTER = {{ roster|tojson }};
+  window.SAVE_URL = "{{ url_for('session_save', session_id=s.id) }}";
+  window.ALREADY = {{ 'true' if already else 'false' }};
+</script>
+<script src="{{ url_for('static', filename='review.js') }}"></script>
+{% endblock %}

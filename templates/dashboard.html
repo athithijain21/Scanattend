@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Classes{% endblock %}
+{% block body %}
+<div class="head">
+  <div><h1>Hello, {{ user.name.split()[0] }}</h1>
+    <div class="muted">Upload target: <b>{{ portal.label }}</b></div></div>
+  <a class="btn primary big" href="{{ url_for('scan') }}">📷 Scan attendance sheet</a>
+</div>
+
+<div class="grid g3">
+  <div class="card"><div class="stat">{{ classes|length }}</div><div class="stat-label">Classes</div></div>
+  <div class="card"><div class="stat">{{ recent|length }}</div><div class="stat-label">Recent attendance records</div></div>
+  <div class="card"><div class="stat">{{ pending }}</div><div class="stat-label">Not yet uploaded to Contineo</div></div>
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <h2>Your classes</h2>
+    {% if classes %}
+    <table>
+      <tr><th>Class</th><th>Course</th><th>Students</th><th></th></tr>
+      {% for c in classes %}
+      <tr><td><a href="{{ url_for('class_view', class_id=c.id) }}"><b>{{ c.name }}</b></a></td>
+          <td class="small">{{ c.course_code }} {{ c.course_name }}</td>
+          <td>{{ c.n_students }}</td>
+          <td style="text-align:right"><a class="btn sm" href="{{ url_for('scan', class_id=c.id) }}">Scan</a></td></tr>
+      {% endfor %}
+    </table>
+    {% else %}<div class="empty">No classes yet. Create your first one →</div>{% endif %}
+  </div>
+
+  <form class="card" method="post" action="{{ url_for('class_new') }}">
+    <h2>New class</h2>
+    <label>Class / section name</label><input type="text" name="name" required placeholder="CSBS III Sem - A">
+    <div class="grid g2" style="gap:.6rem">
+      <div><label>Course code</label><input type="text" name="course_code" placeholder="24CB31"></div>
+      <div><label>Course name</label><input type="text" name="course_name" placeholder="Data Structures"></div>
+    </div>
+    <label>Contineo course ID <span class="muted">(optional)</span></label>
+    <input type="text" name="portal_course_id" placeholder="ID of this course/section on Contineo">
+    <div style="margin-top:1rem"><button class="btn primary">Create class</button></div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Recent attendance</h2>
+  {% if recent %}
+  <div class="tbl-wrap"><table>
+    <tr><th>Date</th><th>Hour</th><th>Class</th><th>Present</th><th>Status</th><th></th></tr>
+    {% for s in recent %}
+    <tr><td>{{ s.date }}</td><td>{{ s.period }}</td><td>{{ s.class_name }}</td>
+        <td>{% if s.n_all %}{{ s.n_p }}/{{ s.n_all }}{% else %}—{% endif %}</td>
+        <td>{% if s.status=='uploaded' %}<span class="pill ok">Uploaded</span>
+            {% elif s.status=='verified' %}<span class="pill blue">Verified</span>
+            {% else %}<span class="pill warn">Needs review</span>{% endif %}</td>
+        <td style="text-align:right"><a class="btn sm" href="{{ url_for('session_view', session_id=s.id) }}">Open</a></td></tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<div class="empty">Scanned sheets will show up here.</div>{% endif %}
+</div>
+<p class="muted small">Mark recogniser has learned from {{ samples }} verified mark{{ '' if samples==1 else 's' }}.</p>
+{% endblock %}

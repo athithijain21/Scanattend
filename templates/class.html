@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}{{ k.name }}{% endblock %}
+{% block body %}
+<div class="head">
+  <div><a class="small" href="{{ url_for('dashboard') }}">← Classes</a>
+    <h1>{{ k.name }}</h1>
+    <div class="muted">{{ k.course_code }} {{ k.course_name }} · {{ students|length }} students</div></div>
+  <div class="row">
+    <a class="btn" href="{{ url_for('sheet_pdf', class_id=k.id) }}" target="_blank">🖨 Printable sheet</a>
+    <a class="btn" href="{{ url_for('register_xlsx', class_id=k.id) }}">⬇ Register (Excel)</a>
+    <a class="btn primary" href="{{ url_for('scan', class_id=k.id) }}">📷 Scan sheet</a>
+  </div>
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <h2>Attendance records</h2>
+    {% if sessions %}
+    <table>
+      <tr><th>Date</th><th>Hour</th><th>Present</th><th>Status</th><th></th></tr>
+      {% for s in sessions %}
+      <tr><td>{{ s.date }}</td><td>{{ s.period }}</td>
+        <td>{% if s.n_all %}{{ s.n_p }}/{{ s.n_all }}{% else %}—{% endif %}</td>
+        <td>{% if s.status=='uploaded' %}<span class="pill ok">Uploaded</span>
+            {% elif s.status=='verified' %}<span class="pill blue">Verified</span>
+            {% else %}<span class="pill warn">Needs review</span>{% endif %}</td>
+        <td style="text-align:right"><a class="btn sm" href="{{ url_for('session_view', session_id=s.id) }}">Open</a></td></tr>
+      {% endfor %}
+    </table>
+    {% else %}<div class="empty">No attendance taken yet.</div>{% endif %}
+    <form method="post" action="{{ url_for('manual_session', class_id=k.id) }}" class="row" style="margin-top:1rem">
+      <input type="date" name="date" value="{{ today }}" style="width:auto">
+      <input type="text" name="period" value="1" style="width:70px" title="Hour">
+      <button class="btn sm">Enter manually instead</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Add students</h2>
+    <form method="post" action="{{ url_for('roster_upload', class_id=k.id) }}" enctype="multipart/form-data">
+      <label>Upload Excel or CSV <span class="muted">(columns: Sl No, Name, USN)</span></label>
+      <input type="file" name="file" accept=".csv,.xlsx">
+      <label>…or paste, one per line: <span class="mono">4SO24CB039, Neha P Devadiga</span></label>
+      <textarea name="text" placeholder="4SO24CB039, Neha P Devadiga&#10;4SO24CB038, N Athithi Jain"></textarea>
+      <label style="font-weight:400"><input type="checkbox" name="replace" value="1"> Replace the existing list</label>
+      <button class="btn primary">Add to class list</button>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="head" style="margin:0 0 .5rem"><h2 style="margin:0">Class list</h2>
+    <span class="small muted">Below {{ min_pct|int }}% attendance is highlighted</span></div>
+  {% if students %}
+  <div class="tbl-wrap"><table>
+    <tr><th>Sl</th><th>USN</th><th>Name</th><th>Attended</th><th>%</th><th></th></tr>
+    {% for st in students %}{% set a = stats.get(st.id) %}
+    {% set pct = (100*a.att/a.held)|round(1) if a and a.held else None %}
+    <tr {% if pct is not none and pct < min_pct %}style="background:var(--bad-bg)"{% endif %}>
+      <td>{{ st.sl_no }}</td><td class="mono">{{ st.usn }}</td><td>{{ st.name }}</td>
+      <td>{% if a %}{{ a.att }}/{{ a.held }}{% else %}—{% endif %}</td>
+      <td>{% if pct is not none %}<b>{{ pct }}%</b>{% else %}—{% endif %}</td>
+      <td style="text-align:right"><form method="post" action="{{ url_for('student_delete', student_id=st.id) }}"
+           onsubmit="return confirm('Remove {{ st.usn }} from this class?')">
+           <button class="btn sm danger" title="Remove">✕</button></form></td></tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<div class="empty">No students yet. Upload or paste the class list above.</div>{% endif %}
+  <form method="post" action="{{ url_for('student_add', class_id=k.id) }}" class="row" style="margin-top:.8rem">
+    <input type="text" name="usn" placeholder="USN" style="width:150px">
+    <input type="text" name="name" placeholder="Name" style="width:220px">
+    <button class="btn sm">+ Add student</button>
+  </form>
+</div>
+
+<details class="card"><summary><b>Class settings</b></summary>
+  <form method="post" action="{{ url_for('class_edit', class_id=k.id) }}">
+    <label>Name</label><input type="text" name="name" value="{{ k.name }}">
+    <div class="grid g2" style="gap:.6rem">
+      <div><label>Course code</label><input type="text" name="course_code" value="{{ k.course_code }}"></div>
+      <div><label>Course name</label><input type="text" name="course_name" value="{{ k.course_name }}"></div>
+    </div>
+    <label>Contineo course ID</label><input type="text" name="portal_course_id" value="{{ k.portal_course_id }}">
+    <div class="row" style="margin-top:1rem"><button class="btn primary">Save</button></div>
+  </form>
+  <form method="post" action="{{ url_for('class_delete', class_id=k.id) }}" style="margin-top:1rem"
+        onsubmit="return confirm('Delete this class and all its attendance records?')">
+    <button class="btn danger">Delete class</button></form>
+</details>
+{% endblock %}
