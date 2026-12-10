@@ -42,6 +42,8 @@
   window.ROSTER = {{ roster|tojson }};
   window.SAVE_URL = "{{ url_for('session_save', session_id=s.id) }}";
   window.ALREADY = {{ 'true' if already else 'false' }};
+  window.ABSENT = {{ ('"A"' if scan.get('scheme') in ('pa', 'count') else '"AB"')|safe }};
+  window.COUNT = {{ 'true' if scan.get('scheme') == 'count' else 'false' }};
 </script>
 <script src="{{ url_for('static', filename='review.js') }}"></script>
 {% endblock %}

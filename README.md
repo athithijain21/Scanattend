@@ -54,6 +54,31 @@ Run the server on a laptop and open it from a phone on the **same Wi-Fi** (the a
 - **Live camera** inside the page (with a "hold steady / too dark" guide) needs a secure connection. Start with
   `python run.py --https`, open `https://<laptop-ip>:5000` on the phone, and accept the certificate warning once.
 
+### Mark styles and sheet types
+
+Each class has a default (set when creating the class, changeable on the Scan page):
+
+| How attendance is marked | Present | Absent |
+|---|---|---|
+| **P / AB** | `P` | `AB` |
+| **P / A** | `P` | `A` |
+| **Running count** | the student's number goes up by one (`1 2 3 4`) | `A`, or the same number written again (`3 3`) |
+
+| Sheet type | Use for |
+|---|---|
+| **Single sheet** | One sheet per class/day with a single mark column (or pick the column under *Advanced*) |
+| **Register** | The bound attendance register: Sl / USN / Name and many date columns, usually a two-page spread. Photograph the open register with both pages. Pick the **date column** by the number printed at its top, or leave it empty for the latest filled column. Upload one photo per spread; a class over several spreads is one scan with several photos. |
+
+Running count always uses the register layout. How a register is read:
+- column lines are found as slanted lines, so tilt, perspective and the curl near the binding are tolerated;
+- the narrow gap at the binding is detected and skipped, so date columns keep the register's numbering;
+- each student's row is located from the handwritten USN, then followed across both pages along the printed rulings and the handwriting itself (people often write above or below the line, differently on each page);
+- **A vs number**: absences are usually written in a different colour (red). The two ink colours are separated automatically per register; where there's no second colour, the shape of the letter is used;
+- **repeated number** (absent) vs **next number** (present): the last digit is compared with the student's previous number, so no digit recognition is needed;
+- handwritten USNs are matched to the class list **in order** (registers list students in roll order), so a badly written USN is still matched; rows whose match can't be confirmed are flagged.
+
+On the sample register (65 students, 3 photos) the absences read for date columns 7, 10 and 20 match the register's own "No. of students absent" totals exactly; for columns 1 and 15 the one remaining absence in each was flagged for the faculty (a black-ink A, and a blank cell).
+
 ---
 
 ## 3. Connecting to Contineo
@@ -93,6 +118,7 @@ Excel/CSV export columns: `Sl No, USN, Student Name, Course Code, Course Name, C
 |---|---|---|
 | Faculty app (web / mobile) | `templates/`, `static/` | Login, classes, camera capture, verification, upload |
 | Image processing | `scanattend/vision.py` | Finds the page and the table, corrects perspective and tilt, evens out shadows, and detects ruled lines to locate every row and cell |
+| Register reader | `scanattend/register.py`, `register_marks.py`, `register_pipeline.py` | Column lines, binding gap, row tracking across curled pages, running-count / P-A / P-AB decisions, in-order USN matching |
 | Mark recognition (OCR) | `scanattend/recognize.py` | **USN:** Tesseract on the printed text, repaired using the VTU USN pattern (`4SO24CB039` = digit, 2 letters, 2 digits, 2 letters, 3 digits), so `0/O`, `5/S`, `8/B` mix-ups are fixed. **Mark:** combines letter shape (P is narrow, AB is wide), Tesseract limited to P/A/B, and a k-NN model that **learns from the faculty's corrections**. Gives a confidence score; blank, scribbled, overwritten and low-confidence marks are flagged |
 | Verification | `templates/review.html`, `static/review.js` | Shows each flagged mark's cropped image with one-tap P / AB; students not found on the sheet are listed too |
 | Backend + database | `scanattend/app.py`, `scanattend/db.py`, `scanattend/pipeline.py` | Matches rows to the class list (exact USN → closest USN within 2 characters → name → sheet order, always flagged when not exact) and stores attendance per class, date and hour in SQLite |
@@ -131,6 +157,9 @@ scanattend/
   pipeline.py          photo → rows → roster matching
   vision.py            image processing / grid detection
   recognize.py         USN OCR + P/AB classifier
+  register.py          register layout: columns, binding, rows across pages
+  register_marks.py    A / number / repeated number, P/A shapes
+  register_pipeline.py register page -> rows matched to the class list
   portal.py            Contineo upload + Excel/CSV
   sheets.py            printable sheet PDF + roster import
   db.py                SQLite schema

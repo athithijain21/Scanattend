@@ -116,7 +116,7 @@ def render_sheet(roster, marks, seed=0):
     ink = rnd.choice([(140, 40, 20), (30, 30, 30), (160, 60, 30)])  # blue/black pen (BGR)
     for i, m in enumerate(marks, 1):
         box = (x[3], top + i * rh, x[4], top + (i + 1) * rh)
-        if m in ("P", "AB"):
+        if m in ("P", "AB", "A"):
             draw_mark(arr, box, m, rnd, ink)
         elif m == "SCRIBBLE":
             draw_scribble(arr, box, rnd, ink)

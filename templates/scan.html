@@ -11,13 +11,25 @@
   <div class="card">
     <label>Class</label>
     <select id="class_id">
-      {% for c in classes %}<option value="{{ c.id }}" {{ 'selected' if c.id==selected }}>{{ c.name }} · {{ c.course_code }} ({{ c.n }} students)</option>{% endfor %}
+      {% for c in classes %}<option value="{{ c.id }}" data-scheme="{{ c.mark_scheme or 'pab' }}" data-layout="{{ c.layout or 'sheet' }}"
+        {{ 'selected' if c.id==selected }}>{{ c.name }} · {{ c.course_code }} ({{ c.n }} students)</option>{% endfor %}
     </select>
+    <div class="grid g2" style="gap:.6rem">
+      <div><label>How attendance is marked</label>
+        <select id="mark_scheme">{% for k, v in SCHEMES.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+      <div><label>Sheet type</label>
+        <select id="layout">{% for k, v in LAYOUTS.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+    </div>
+    <p class="small muted" id="schemehelp" style="margin:.4rem 0 0"></p>
     <div class="grid g2" style="gap:.6rem">
       <div><label>Date</label><input type="date" id="date" value="{{ today }}"></div>
       <div><label>Hour / period</label><input type="text" id="period" value="1"></div>
     </div>
-    <details style="margin-top:.6rem"><summary class="small muted">Advanced</summary>
+    <div id="datecolbox" style="display:none">
+      <label>Date column to read <span class="muted">(number printed at the top of the column)</span></label>
+      <input type="text" id="date_col" inputmode="numeric" placeholder="Leave empty for the latest filled column">
+    </div>
+    <details style="margin-top:.6rem" id="advbox"><summary class="small muted">Advanced</summary>
       <label>Mark column</label>
       <select id="mark_col">
         <option value="">Detect automatically (latest filled column)</option>

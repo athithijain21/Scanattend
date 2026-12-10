@@ -19,6 +19,21 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from . import db as dbm
 from .db import q, x
 from .pipeline import Student, process_sheet
+from .register import RegisterNotFound
+from .register_pipeline import process_register
+
+SCHEMES = {"pab": "P / AB", "pa": "P / A", "count": "Running count (1, 2, 3 …)"}
+LAYOUTS = {"sheet": "Single sheet (one mark column)", "register": "Register (many date columns)"}
+
+
+def _scheme(v, default="pab"):
+    return v if v in SCHEMES else default
+
+
+def _layout(v, scheme, default="sheet"):
+    if scheme == "count":
+        return "register"
+    return v if v in LAYOUTS else default
 from .portal import (PortalConfig, UploadError, build_payload, build_rows, report_xlsx,
                      to_csv, to_xlsx, upload)
 from .recognize import MarkClassifier
@@ -114,7 +129,7 @@ def register_routes(app: Flask):
 
     @app.context_processor
     def inject():
-        return {"user": g.get("user"), "portal": app.config["PORTAL"],
+        return {"user": g.get("user"), "portal": app.config["PORTAL"], "SCHEMES": SCHEMES, "LAYOUTS": LAYOUTS,
                 "today": dt.date.today().isoformat(), "min_pct": MIN_ATTENDANCE}
 
     # ---------------- auth
@@ -183,9 +198,12 @@ def register_routes(app: Flask):
         if not f.get("name", "").strip():
             flash("Give the class a name, e.g. 'CSBS III Sem - A'.", "error")
             return redirect(url_for("dashboard"))
-        cid = x("INSERT INTO classes(faculty_id,name,course_code,course_name,portal_course_id) VALUES(?,?,?,?,?)",
+        sch = _scheme(f.get("mark_scheme"))
+        cid = x("INSERT INTO classes(faculty_id,name,course_code,course_name,portal_course_id,mark_scheme,layout)"
+                " VALUES(?,?,?,?,?,?,?)",
                 (g.user["id"], f["name"].strip(), f.get("course_code", "").strip().upper(),
-                 f.get("course_name", "").strip(), f.get("portal_course_id", "").strip()))
+                 f.get("course_name", "").strip(), f.get("portal_course_id", "").strip(),
+                 sch, _layout(f.get("layout"), sch)))
         flash("Class created. Now add the student list.", "ok")
         return redirect(url_for("class_view", class_id=cid))
 
@@ -209,9 +227,11 @@ def register_routes(app: Flask):
     def class_edit(class_id):
         own_class(class_id)
         f = request.form
-        x("UPDATE classes SET name=?, course_code=?, course_name=?, portal_course_id=? WHERE id=?",
+        sch = _scheme(f.get("mark_scheme"))
+        x("UPDATE classes SET name=?, course_code=?, course_name=?, portal_course_id=?, mark_scheme=?, layout=?"
+          " WHERE id=?",
           (f["name"].strip(), f.get("course_code", "").strip().upper(), f.get("course_name", "").strip(),
-           f.get("portal_course_id", "").strip(), class_id))
+           f.get("portal_course_id", "").strip(), sch, _layout(f.get("layout"), sch), class_id))
         flash("Class details saved.", "ok")
         return redirect(url_for("class_view", class_id=class_id))
 
@@ -318,6 +338,9 @@ def register_routes(app: Flask):
         date = request.form.get("date") or dt.date.today().isoformat()
         period = (request.form.get("period") or "1").strip()
         mark_col = request.form.get("mark_col", type=int)
+        scheme = _scheme(request.form.get("mark_scheme"), k["mark_scheme"] or "pab")
+        layout = _layout(request.form.get("layout"), scheme, k["layout"] or "sheet")
+        date_col = request.form.get("date_col", type=int)
         roster = [Student(id=s["id"], sl_no=s["sl_no"], name=s["name"], usn=s["usn"])
                   for s in roster_of(class_id)]
         if not roster:
@@ -336,8 +359,11 @@ def register_routes(app: Flask):
             raw = fobj.read()
             try:
                 img = load_image(raw)
-                res = process_sheet(img, roster, classifier, mark_col)
-            except (GridNotFound, ValueError) as e:
+                if layout == "register":
+                    res = process_register(img, roster, scheme, date_col)
+                else:
+                    res = process_sheet(img, roster, classifier, mark_col, scheme)
+            except (GridNotFound, RegisterNotFound, ValueError) as e:
                 return jsonify(error=(f"Page {idx + 1}: " if len(files) > 1 else "") + str(e)), 422
             except pytesseract.TesseractNotFoundError:
                 return jsonify(error="Tesseract OCR is not installed or not found. Install it from "
@@ -362,12 +388,16 @@ def register_routes(app: Flask):
             warnings += [w for w in res.warnings if "not found on the sheet" not in w]
             preview.append(res.preview)
             columns = res.columns
+        warnings = list(dict.fromkeys(warnings))   # same notice from several pages
         missing = [s.__dict__ for s in roster if s.id not in seen_ids]
         if missing:
             warnings.append(f"{len(missing)} student(s) from the class list were not found on the "
                             f"sheet – mark them below.")
         scan = {"rows": all_rows, "warnings": warnings, "missing": missing, "previews": preview,
-                "columns": columns}
+                "columns": columns, "scheme": scheme, "layout": layout}
+        # remember the faculty's choice as this class's default
+        if scheme != k["mark_scheme"] or layout != k["layout"]:
+            x("UPDATE classes SET mark_scheme=?, layout=? WHERE id=?", (scheme, layout, class_id))
         if existing:
             sid = existing["id"]
             x("""UPDATE sessions SET status='draft', scan_json=?, image_path=?, verified_at=NULL

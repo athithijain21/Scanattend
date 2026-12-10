@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 import cv2
 import numpy as np
 
-from .recognize import (MarkClassifier, looks_like_usn, match_usn, name_similarity,
+from .recognize import (MarkClassifier, MarkResult, looks_like_usn, match_usn, name_similarity,
                         read_name, read_usn)
 from .vision import Grid, locate_grid
 
@@ -132,7 +132,7 @@ def identify_columns(grid: Grid, mark_col: int | None = None) -> dict:
 
 
 def process_sheet(image: np.ndarray, roster: list[Student], classifier: MarkClassifier,
-                  mark_col: int | None = None) -> ScanResult:
+                  mark_col: int | None = None, scheme: str = "pab") -> ScanResult:
     grid = locate_grid(image)
     cols = identify_columns(grid, mark_col)
     warnings = list(grid.warnings)
@@ -150,7 +150,15 @@ def process_sheet(image: np.ndarray, roster: list[Student], classifier: MarkClas
         if cols["usn"] is not None:
             usn_read, usn_conf = read_usn(grid.cell(r, cols["usn"], gray=False))
         mark_cell = grid.cell(r, cols["mark"], inset=0.06)
-        mr = classifier.classify(mark_cell) if mark_cell.size else None
+        if not mark_cell.size:
+            return r, usn_read, usn_conf, None
+        if scheme == "pa":
+            from .register_marks import decide_pa
+            d = decide_pa(mark_cell, classifier.threshold)
+            mr = MarkResult(d.mark, d.confidence, 1.0 if d.mark == "AB" else 0.0,
+                            [d.reason] if d.reason else [], feature=None)
+        else:
+            mr = classifier.classify(mark_cell)
         return r, usn_read, usn_conf, mr
 
     with ThreadPoolExecutor(max_workers=min(8, (os.cpu_count() or 2) * 2)) as ex:

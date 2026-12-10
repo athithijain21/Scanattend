@@ -27,7 +27,10 @@ import pytesseract
 _tess = os.environ.get("TESSERACT_CMD") or shutil.which("tesseract")
 if not _tess and os.name == "nt":
     for cand in (r"C:\Program Files\Tesseract-OCR\tesseract.exe",
-                 r"C:\Program Files (x86)\Tesseract-OCR\tesseract.exe"):
+                 r"C:\Program Files (x86)\Tesseract-OCR\tesseract.exe",
+                 # "install for current user only" puts it here:
+                 os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", "Tesseract-OCR", "tesseract.exe"),
+                 os.path.join(os.environ.get("LOCALAPPDATA", ""), "Tesseract-OCR", "tesseract.exe")):
         if os.path.exists(cand):
             _tess = cand
             break
@@ -185,7 +188,23 @@ def _ink_mask(cell: np.ndarray) -> np.ndarray:
                           cv2.getStructuringElement(cv2.MORPH_RECT, (max(8, int(w * 0.6)), 1)))
     vl = cv2.morphologyEx(ink, cv2.MORPH_OPEN,
                           cv2.getStructuringElement(cv2.MORPH_RECT, (1, max(8, int(h * 0.85)))))
-    ink = cv2.subtract(ink, cv2.bitwise_or(hl, vl))
+    # only lines along the cell's edges are borders; a tall stroke in the middle
+    # (the stem of a big P) is part of the mark
+    edge_v = np.zeros_like(vl)
+    mx = max(3, int(0.15 * w))
+    edge_v[:, :mx] = vl[:, :mx]
+    edge_v[:, w - mx:] = vl[:, w - mx:]
+    # along the top/bottom edges even a short horizontal run is a border piece
+    hl_short = cv2.morphologyEx(ink, cv2.MORPH_OPEN,
+                                cv2.getStructuringElement(cv2.MORPH_RECT, (max(8, int(w * 0.2)), 1)))
+    edge_h = np.zeros_like(hl)
+    my = max(3, int(0.2 * h))
+    me = max(2, int(0.1 * h))
+    edge_h[:my, :] = hl[:my, :]
+    edge_h[h - my:, :] = hl[h - my:, :]
+    edge_h[:me, :] |= hl_short[:me, :]
+    edge_h[h - me:, :] |= hl_short[h - me:, :]
+    ink = cv2.subtract(ink, cv2.bitwise_or(edge_h, edge_v))
     n, lab, stats, _ = cv2.connectedComponentsWithStats(ink, 8)
     min_area = max(6, int(0.0015 * h * w))
     keep = np.zeros_like(ink)

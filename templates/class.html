@@ -4,7 +4,8 @@
 <div class="head">
   <div><a class="small" href="{{ url_for('dashboard') }}">← Classes</a>
     <h1>{{ k.name }}</h1>
-    <div class="muted">{{ k.course_code }} {{ k.course_name }} · {{ students|length }} students</div></div>
+    <div class="muted">{{ k.course_code }} {{ k.course_name }} · {{ students|length }} students ·
+      marks: {{ SCHEMES[k.mark_scheme or 'pab'] }}, {{ 'register' if k.layout == 'register' else 'single sheet' }}</div></div>
   <div class="row">
     <a class="btn" href="{{ url_for('sheet_pdf', class_id=k.id) }}" target="_blank">🖨 Printable sheet</a>
     <a class="btn" href="{{ url_for('register_xlsx', class_id=k.id) }}">⬇ Register (Excel)</a>
@@ -81,6 +82,13 @@
       <div><label>Course name</label><input type="text" name="course_name" value="{{ k.course_name }}"></div>
     </div>
     <label>Contineo course ID</label><input type="text" name="portal_course_id" value="{{ k.portal_course_id }}">
+    <div class="grid g2" style="gap:.6rem">
+      <div><label>How attendance is marked</label>
+        <select name="mark_scheme">{% for k, v in SCHEMES.items() %}<option value="{{ k }}" {{ 'selected' if k == (k.mark_scheme or 'pab') }}>{{ v }}</option>{% endfor %}</select></div>
+      <div><label>Sheet type</label>
+        <select name="layout">{% for k, v in LAYOUTS.items() %}<option value="{{ k }}" {{ 'selected' if k == (k.layout or 'sheet') }}>{{ v }}</option>{% endfor %}</select></div>
+    </div>
+
     <div class="row" style="margin-top:1rem"><button class="btn primary">Save</button></div>
   </form>
   <form method="post" action="{{ url_for('class_delete', class_id=k.id) }}" style="margin-top:1rem"

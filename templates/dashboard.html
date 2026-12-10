@@ -38,6 +38,13 @@
     </div>
     <label>Contineo course ID <span class="muted">(optional)</span></label>
     <input type="text" name="portal_course_id" placeholder="ID of this course/section on Contineo">
+    <div class="grid g2" style="gap:.6rem">
+      <div><label>How attendance is marked</label>
+        <select name="mark_scheme">{% for k, v in SCHEMES.items() %}<option value="{{ k }}" {{ 'selected' if k == 'pab' }}>{{ v }}</option>{% endfor %}</select></div>
+      <div><label>Sheet type</label>
+        <select name="layout">{% for k, v in LAYOUTS.items() %}<option value="{{ k }}" {{ 'selected' if k == 'sheet' }}>{{ v }}</option>{% endfor %}</select></div>
+    </div>
+
     <div style="margin-top:1rem"><button class="btn primary">Create class</button></div>
   </form>
 </div>

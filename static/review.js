@@ -58,13 +58,15 @@
       const who = st && !fixedMatch
         ? `<b>${esc(st.name)}</b><span class="mono small muted">${esc(st.usn)}</span>`
         : `${st ? `<b>${esc(st.name)}</b>` : ""}${studentPicker(i, it)}<div class="small muted">Read: <span class="mono">${esc(it.usn_read || "—")}</span></div>`;
-      const img = it.img ? `<img class="crop" src="${it.img}" data-big="${i}" alt="mark">`
+      const img = it.img ? `<img class="crop${window.COUNT ? " wide" : ""}" src="${it.img}" data-big="${i}" alt="mark"
+                               title="${window.COUNT ? "Last few days; today's cell is outlined" : ""}">`
         : `<span class="small muted">${it.kind === "missing" ? "not on sheet" : ""}</span>`;
       const pct = Math.round((it.confidence || 0) * 100);
       // don't offer a guess for scribbled / blank cells – the faculty must decide
       const unreadable = it.reasons.some((r) => !/^Low confidence|^USN|matched by|not in class list/.test(r));
       if (unreadable) it.suggested = null;
-      const sugg = it.suggested ? `Looks like <b>${it.suggested}</b> · ${pct}%` : "";
+      const shown = it.suggested === "AB" ? (window.ABSENT || "AB") : it.suggested;
+      const sugg = it.suggested ? `Looks like <b>${shown}</b> · ${pct}%` : "";
       const cls = [it.needs ? (it.status == null || it.student_id == null ? "flag" : "done") : "",
                    dups.has(it.student_id) ? "flag" : ""].join(" ");
       return `<div class="rv ${cls}">
@@ -73,7 +75,7 @@
         <div class="im">${img}</div>
         <div class="tg"><div class="toggle">
           <button class="P ${it.status === "P" ? "on" : ""}" data-set="${i}" data-v="P">P</button>
-          <button class="AB ${it.status === "AB" ? "on" : ""}" data-set="${i}" data-v="AB">AB</button></div></div>
+          <button class="AB ${it.status === "AB" ? "on" : ""}" data-set="${i}" data-v="AB">${window.ABSENT || "AB"}</button></div></div>
         <div class="cf small muted">${sugg}${it.suggested ? `<div class="conf ${pct < 60 ? "low" : ""}"><i style="width:${pct}%"></i></div>` : ""}</div>
       </div>`;
     }).join("");

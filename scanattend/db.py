@@ -24,6 +24,8 @@ CREATE TABLE IF NOT EXISTS classes (
     course_code TEXT DEFAULT '',
     course_name TEXT DEFAULT '',
     portal_course_id TEXT DEFAULT '',-- id of this course/section on Contineo
+    mark_scheme TEXT DEFAULT 'pab',  -- pab | pa | count
+    layout TEXT DEFAULT 'sheet',     -- sheet (one mark column) | register (many dates)
     created_at TEXT DEFAULT (datetime('now','localtime'))
 );
 CREATE TABLE IF NOT EXISTS students (
@@ -85,8 +87,15 @@ def close_db(_e=None):
 
 def init_db(app):
     with app.app_context():
-        get_db().executescript(SCHEMA)
-        get_db().commit()
+        db = get_db()
+        db.executescript(SCHEMA)
+        # upgrade databases created before mark styles existed
+        cols = {r["name"] for r in db.execute("PRAGMA table_info(classes)")}
+        if "mark_scheme" not in cols:
+            db.execute("ALTER TABLE classes ADD COLUMN mark_scheme TEXT DEFAULT 'pab'")
+        if "layout" not in cols:
+            db.execute("ALTER TABLE classes ADD COLUMN layout TEXT DEFAULT 'sheet'")
+        db.commit()
     app.teardown_appcontext(close_db)
 
 

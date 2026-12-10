@@ -2,6 +2,32 @@
   const $ = (id) => document.getElementById(id);
   if (!$("go")) return;
   const photos = [];   // Blob[]
+  const HELP = {
+    pab: "Students' marks are P (present) or AB (absent).",
+    pa: "Students' marks are P (present) or A (absent).",
+    count: "Running count: each present day the student's number goes up by one (1, 2, 3 …); " +
+           "an absent day is an A or the same number again. Photograph the open register with both pages.",
+  };
+  function syncScheme() {
+    const sch = $("mark_scheme").value;
+    if (sch === "count") $("layout").value = "register";
+    $("layout").disabled = sch === "count";
+    const reg = $("layout").value === "register";
+    $("datecolbox").style.display = reg ? "" : "none";
+    $("advbox").style.display = reg ? "none" : "";
+    $("schemehelp").textContent = HELP[sch] || "";
+  }
+  function fromClass() {
+    const o = $("class_id").selectedOptions[0];
+    if (!o) return;
+    $("mark_scheme").value = o.dataset.scheme || "pab";
+    $("layout").value = o.dataset.layout || "sheet";
+    syncScheme();
+  }
+  $("class_id").onchange = fromClass;
+  $("mark_scheme").onchange = syncScheme;
+  $("layout").onchange = syncScheme;
+  fromClass();
   let stream = null, track = null;
 
   function render() {
@@ -109,14 +135,19 @@
     fd.append("class_id", $("class_id").value);
     fd.append("date", $("date").value);
     fd.append("period", $("period").value);
-    if ($("mark_col").value) fd.append("mark_col", $("mark_col").value);
+    fd.append("mark_scheme", $("mark_scheme").value);
+    fd.append("layout", $("layout").value);
+    if ($("layout").value === "register") {
+      const dc = $("date_col").value.trim();
+      if (dc) fd.append("date_col", dc);
+    } else if ($("mark_col").value) fd.append("mark_col", $("mark_col").value);
     if (force) fd.append("force", "1");
     photos.forEach((b, i) => fd.append("image", b, `page${i + 1}.jpg`));
     $("err").style.display = "none";
     $("progress").classList.add("on");
     $("go").disabled = true;
     const msgs = ["Straightening the photo and finding the table", "Reading USNs",
-                  "Reading P / AB marks", "Matching with the class list"];
+                  "Reading the marks", "Matching with the class list"];
     let k = 0;
     const t = setInterval(() => ($("pmsg").textContent = msgs[++k % msgs.length]), 2500);
     try {
