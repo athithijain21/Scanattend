@@ -1,60 +1,109 @@
 {% extends "base.html" %}
 {% block title %}Scan sheet{% endblock %}
 {% block body %}
-<div class="head"><div><h1>Scan attendance sheet</h1>
-  <div class="muted">Pick the class, then photograph the filled sheet. Lay it flat in good light.</div></div></div>
+<div class="head">
+  <div>
+    <h1>Scan attendance sheet</h1>
+    <div class="muted">Choose the class, the date being recorded, and the matching date column in the photographed register.</div>
+  </div>
+</div>
 
 {% if not classes %}
-<div class="card empty">Create a class and add its student list first. <a href="{{ url_for('dashboard') }}">Go to classes</a></div>
+<div class="card empty">
+  Create a class and add its student list first.
+  <a href="{{ url_for('dashboard') }}">Go to classes</a>
+</div>
 {% else %}
 <div class="grid g2">
   <div class="card">
     <label>Class</label>
     <select id="class_id">
-      {% for c in classes %}<option value="{{ c.id }}" {{ 'selected' if c.id==selected }}>{{ c.name }} · {{ c.course_code }} ({{ c.n }} students)</option>{% endfor %}
+      {% for c in classes %}
+      <option value="{{ c.id }}" {{ 'selected' if c.id==selected }}>
+        {{ c.name }} · {{ c.course_code }} ({{ c.n }} students)
+      </option>
+      {% endfor %}
     </select>
+
     <div class="grid g2" style="gap:.6rem">
-      <div><label>Date</label><input type="date" id="date" value="{{ today }}"></div>
-      <div><label>Hour / period</label><input type="text" id="period" value="1"></div>
+      <div>
+        <label>Date being recorded</label>
+        <input type="date" id="date" value="{{ today }}">
+      </div>
+      <div>
+        <label>Hour / period</label>
+        <input type="text" id="period" value="1">
+      </div>
     </div>
-    <details style="margin-top:.6rem"><summary class="small muted">Advanced</summary>
-      <label>Mark column</label>
+
+    <details style="margin-top:.6rem" open>
+      <summary class="small muted">Advanced — choose the date column in the paper register</summary>
+      <label>Printed register column (1–20)</label>
       <select id="mark_col">
-        <option value="">Detect automatically (latest filled column)</option>
-        {% for i in range(2, 12) %}<option value="{{ i }}">Column {{ i+1 }} from the left</option>{% endfor %}
+        <option value="">Choose the matching column</option>
+        {% for i in range(1, 21) %}
+        <option value="{{ i }}">Register column {{ i }}</option>
+        {% endfor %}
       </select>
-      <p class="small muted">Use this when your sheet has several date columns and you want a particular one.</p>
+      <p class="small muted">
+        Match the handwritten calendar date above the paper column. In the sample register,
+        the date 02/09 is under printed column 2, so choose Register column 2.
+        The date field above records the attendance session date; this selector chooses which
+        paper column is read.
+      </p>
     </details>
 
-    <h2 style="margin-top:1.2rem">Photos <span class="muted small" id="count"></span></h2>
+    <h2 style="margin-top:1.2rem">
+      Photos <span class="muted small" id="count"></span>
+    </h2>
     <div class="thumbs" id="thumbs"></div>
-    <p class="small muted" id="nothumbs">No photo yet. Long class? Add one photo per page.</p>
+    <p class="small muted" id="nothumbs">No photo yet. Long register? Add one photo per page.</p>
+
     <div class="row" style="margin-top:.6rem">
-      <label class="btn" style="margin:0">📸 Phone camera
-        <input type="file" accept="image/*" capture="environment" id="file_cam" hidden></label>
-      <label class="btn" style="margin:0">🖼 From gallery
-        <input type="file" accept="image/*" multiple id="file_gal" hidden></label>
+      <label class="btn" style="margin:0">
+        📸 Phone camera
+        <input type="file" accept="image/*" capture="environment" id="file_cam" hidden>
+      </label>
+      <label class="btn" style="margin:0">
+        🖼 From gallery
+        <input type="file" accept="image/*" multiple id="file_gal" hidden>
+      </label>
     </div>
+
     <div style="margin-top:1.2rem">
-      <button class="btn go big" id="go" style="width:100%" disabled>Read attendance →</button>
+      <button class="btn go big" id="go" style="width:100%" disabled>
+        Read attendance →
+      </button>
     </div>
-    <div class="progress" id="progress"><div class="spinner"></div>
-      <div><b>Reading the sheet…</b><div class="small muted" id="pmsg">Straightening the photo and finding the table</div></div></div>
+
+    <div class="progress" id="progress">
+      <div class="spinner"></div>
+      <div>
+        <b>Reading the sheet…</b>
+        <div class="small muted" id="pmsg">Straightening the photo and finding the table</div>
+      </div>
+    </div>
+
     <div class="flash error" id="err" style="display:none;margin-top:1rem"></div>
   </div>
 
   <div class="card">
-    <div class="head" style="margin-bottom:.6rem"><h2 style="margin:0">Live camera</h2>
-      <button class="btn sm" id="camtoggle">Start camera</button></div>
+    <div class="head" style="margin-bottom:.6rem">
+      <h2 style="margin:0">Live camera</h2>
+      <button class="btn sm" id="camtoggle">Start camera</button>
+    </div>
     <div class="cam-wrap" id="camwrap" style="display:none">
       <video id="video" playsinline autoplay muted></video>
       <div class="cam-guide"><span>Fit the whole table inside</span></div>
       <div class="cam-hint" id="camhint"></div>
     </div>
     <div class="row" style="justify-content:center;margin-top:.8rem;display:none" id="shutrow">
-      <button class="shutter" id="shutter" title="Capture"></button></div>
-    <p class="small muted" id="camnote">The live camera works on <b>https://</b> or on this computer (localhost).
-       On a phone over plain http, use “Phone camera” instead.</p>
+      <button class="shutter" id="shutter" title="Capture"></button>
+    </div>
+    <p class="small muted" id="camnote">
+      The live camera works on <b>https://</b> or on this computer (localhost).
+      On a phone over plain http, use “Phone camera” instead.
+    </p>
     <canvas id="canvas" hidden></canvas>
   </div>
 </div>
