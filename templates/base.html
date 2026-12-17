@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f3a5f">
+<title>{% block title %}ScanAttend{% endblock %} · ScanAttend</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% if user %}
+<header class="top"><div class="in">
+  <a class="logo" href="{{ url_for('dashboard') }}"><span class="dot">SA</span> ScanAttend</a>
+  <nav>
+    <a href="{{ url_for('dashboard') }}" class="hide-sm {{ 'on' if request.endpoint=='dashboard' }}">Classes</a>
+    <a href="{{ url_for('scan') }}" class="scan-btn">📷 Scan sheet</a>
+    <a href="{{ url_for('logout') }}" class="hide-sm">Log out</a>
+  </nav>
+</div></header>
+{% endif %}
+<main>
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}
+  {% endwith %}
+  {% block body %}{% endblock %}
+</main>
+{% block scripts %}{% endblock %}
+</body>
+</html>

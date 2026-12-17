@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{{ k.name }} · {{ s.date }}{% endblock %}
+{% block body %}
+<div class="head">
+  <div><a class="small" href="{{ url_for('class_view', class_id=k.id) }}">← {{ k.name }}</a>
+    <h1>{{ s.date }} · Hour {{ s.period }}</h1>
+    <div class="muted">{{ k.course_code }} {{ k.course_name }}</div></div>
+  <div>{% if s.status=='uploaded' %}<span class="pill ok">Uploaded {{ s.uploaded_at }}</span>
+       {% else %}<span class="pill blue">Verified – not uploaded yet</span>{% endif %}</div>
+</div>
+
+<div class="grid g3">
+  <div class="card"><div class="stat" style="color:var(--ok)">{{ n_p }}</div><div class="stat-label">Present</div></div>
+  <div class="card"><div class="stat" style="color:var(--bad)">{{ n_ab }}</div><div class="stat-label">Absent</div></div>
+  <div class="card"><div class="stat">{{ n_verified }}</div><div class="stat-label">Checked by you</div></div>
+</div>
+
+<div class="card">
+  <h2>Send to Contineo</h2>
+  {% if s.status=='uploaded' %}
+    <p>✅ Uploaded to <b>{{ portal.label }}</b>{% if s.portal_ref %} · reference <span class="mono">{{ s.portal_ref }}</span>{% endif %}.
+       <span class="muted">{{ s.portal_message }}</span></p>
+  {% elif s.portal_message %}<div class="flash error">Last attempt: {{ s.portal_message }}</div>{% endif %}
+  <div class="row">
+    {% if portal.mode != 'export' %}
+    <form method="post" action="{{ url_for('session_upload', session_id=s.id) }}"
+          onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Uploading…'">
+      <button class="btn go big">{{ '↻ Upload again' if s.status=='uploaded' else '⬆ Upload to Contineo' }}</button>
+    </form>
+    {% endif %}
+    <a class="btn" href="{{ url_for('session_export', session_id=s.id, fmt='xlsx') }}">⬇ Excel</a>
+    <a class="btn" href="{{ url_for('session_export', session_id=s.id, fmt='csv') }}">⬇ CSV</a>
+    <a class="btn" href="{{ url_for('session_review', session_id=s.id) }}">✎ Edit</a>
+  </div>
+  {% if portal.mode == 'mock' %}<p class="small muted" style="margin-bottom:0">Demo mode: uploads go to the built-in
+    <a href="{{ url_for('mock_view') }}" target="_blank">demo Contineo server</a>. See README to connect the real portal.</p>{% endif %}
+  {% if portal.mode == 'export' %}<p class="small muted" style="margin-bottom:0">Download the Excel file and import it on Contineo.</p>{% endif %}
+</div>
+
+<div class="card">
+  <h2>Attendance</h2>
+  <div class="tbl-wrap"><table>
+    <tr><th>Sl</th><th>USN</th><th>Name</th><th>Mark</th><th>How</th></tr>
+    {% for r in recs %}
+    <tr><td>{{ r.sl_no }}</td><td class="mono">{{ r.usn }}</td><td>{{ r.name }}</td>
+      <td>{% if r.status=='P' %}<span class="pill ok">P</span>{% else %}<span class="pill bad">AB</span>{% endif %}</td>
+      <td class="small muted">{{ {'auto':'read automatically','verified':'checked by you','manual':'entered by you'}[r.source] }}</td></tr>
+    {% endfor %}
+  </table></div>
+</div>
+<form method="post" action="{{ url_for('session_delete', session_id=s.id) }}" onsubmit="return confirm('Delete this attendance record?')">
+  <button class="btn danger sm">Delete record</button></form>
+{% endblock %}

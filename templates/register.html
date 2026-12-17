@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Create account{% endblock %}
+{% block body %}
+<div class="auth">
+  <div class="brand"><div class="dot">SA</div><h1>Create faculty account</h1></div>
+  <form class="card" method="post">
+    <label>Full name</label><input type="text" name="name" required placeholder="Dr. Vijetha U">
+    <label>Email</label><input type="email" name="email" required autocomplete="username">
+    <label>Department</label><input type="text" name="department" placeholder="ICBS">
+    <label>Contineo user ID <span class="muted">(optional)</span></label><input type="text" name="portal_user">
+    <label>Password</label><input type="password" name="password" required minlength="6" autocomplete="new-password">
+    <div style="margin-top:1rem"><button class="btn primary big" style="width:100%">Create account</button></div>
+    <p class="muted small" style="text-align:center;margin:.9rem 0 0">Already registered? <a href="{{ url_for('login') }}">Log in</a></p>
+  </form>
+</div>
+{% endblock %}
